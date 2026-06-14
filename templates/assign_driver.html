@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Assign Driver{% endblock %}
+{% block page_title %}Assign Driver to Booking #{{ booking.booking_id }}{% endblock %}
+{% block content %}
+<div class="panel form-panel">
+  <div class="panel-head">Select an Available Driver</div>
+  <form method="POST" class="form-grid">
+    <div class="form-group full-width">
+      <label>Driver & Vehicle</label>
+      <select name="driver_id" id="driverSel" class="input-field" required onchange="setVehicle(this)">
+        <option value="">— Select Driver —</option>
+        {% for d in drivers %}
+        <option value="{{ d.driver_id }}" data-vehicle="{{ d.vehicle_id }}">
+          {{ d.full_name }} | {{ d.plate_no }} ({{ d.type_name }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <input type="hidden" name="vehicle_id" id="vehicleHidden"/>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Assign Driver</button>
+      <a href="{{ url_for('bookings') }}" class="btn">Back</a>
+    </div>
+  </form>
+</div>
+<script>
+function setVehicle(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById('vehicleHidden').value = opt.dataset.vehicle;
+}
+</script>
+{% endblock %}

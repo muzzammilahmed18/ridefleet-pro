@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Pending Driver Verification{% endblock %}
+{% block page_title %}Driver Verification{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-head">
+    <span>⏳ Drivers Awaiting Verification</span>
+    <span class="badge badge-pending">{{ drivers|length }} Pending</span>
+  </div>
+  
+  {% if drivers %}
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Phone</th><th>CNIC</th><th>License</th><th>Submitted</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for d in drivers %}
+      <tr>
+        <td class="mono">{{ d.driver_id }}</td>
+        <td>{{ d.full_name }}<br/><small style="color: var(--muted);">{{ d.login_email }}</small></td>
+        <td class="mono">{{ d.phone }}</td>
+        <td class="mono">{{ d.cnic or '—' }}</td>
+        <td class="mono">{{ d.license_no }}</td>
+        <td class="mono">{{ d.submitted_at.strftime('%Y-%m-%d %H:%M') if d.submitted_at else '—' }}</td>
+        <td class="action-cell">
+          <form method="POST" action="{{ url_for('verify_driver', did=d.driver_id, action='approve') }}" style="display:inline;">
+            <button class="btn btn-sm btn-green">✅ Approve</button>
+          </form>
+          <form method="POST" action="{{ url_for('verify_driver', did=d.driver_id, action='reject') }}" style="display:inline-flex; gap:4px;">
+            <input name="note" class="input-field input-inline" placeholder="Reason..." style="width:150px;">
+            <button class="btn btn-sm btn-danger">❌ Reject</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-row" style="padding: 40px; text-align: center;">
+    ✅ No pending driver verifications.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Map Booking{% endblock %}
+{% block page_title %}Book a Ride on Map{% endblock %}
+
+{% block content %}
+<style>
+    #map { height: 450px; width: 100%; border-radius: 8px; margin-bottom: 15px; }
+    .location-info { background: var(--bg3); padding: 12px; border-radius: 8px; margin: 10px 0; }
+    .pickup-marker { background: #22c55e; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; }
+    .dropoff-marker { background: #ef4444; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; }
+</style>
+
+<div class="section-row">
+    <div class="panel" style="flex: 2;">
+        <div class="panel-head">
+            🗺️ Click on Map: First click = Pickup, Second click = Dropoff
+            <button type="button" onclick="resetMap()" class="btn btn-sm">Reset</button>
+        </div>
+        <div id="map"></div>
+        
+        <div class="location-info">
+            <div style="display: flex; gap: 20px;">
+                <div style="flex: 1;">
+                    <div style="color: #22c55e;">📍 PICKUP</div>
+                    <div id="pickup_display" style="color: var(--muted);">Not selected</div>
+                </div>
+                <div style="flex: 1;">
+                    <div style="color: #ef4444;">📍 DROPOFF</div>
+                    <div id="dropoff_display" style="color: var(--muted);">Not selected</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="panel" style="flex: 1;">
+        <div class="panel-head">Ride Details</div>
+        <form method="POST" id="bookingForm" style="padding: 20px;">
+            <input type="hidden" name="pickup_lat" id="pickup_lat">
+            <input type="hidden" name="pickup_lng" id="pickup_lng">
+            <input type="hidden" name="dropoff_lat" id="dropoff_lat">
+            <input type="hidden" name="dropoff_lng" id="dropoff_lng">
+            <input type="hidden" name="use_map" value="1">
+            
+            <div class="form-group">
+                <label>👤 Customer</label>
+                <select name="customer_id" class="input-field" required>
+                    <option value="">Select Customer</option>
+                    {% for c in customers %}
+                    <option value="{{ c.customer_id }}">{{ c.full_name }} ({{ c.phone }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>🚗 Vehicle Type</label>
+                <select name="type_id" id="type_id" class="input-field" required onchange="calculateFare()">
+                    <option value="">Select Vehicle</option>
+                    {% for t in types %}
+                    <option value="{{ t.type_id }}" data-base="{{ t.base_fare }}" data-perkm="{{ t.per_km_rate }}">
+                        {{ t.type_name }} - Base: PKR {{ t.base_fare }}, PKR {{ t.per_km_rate }}/km
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>📅 Booking Type</label>
+                <select name="booking_type" class="input-field">
+                    <option value="instant">⚡ Instant Ride</option>
+                    <option value="scheduled">📅 Scheduled Ride</option>
+                </select>
+            </div>
+            
+            <div id="schedule_fields" style="display:none;">
+                <div class="form-group">
+                    <label>Scheduled Pickup</label>
+                    <input type="datetime-local" name="scheduled_pickup" class="input-field">
+                </div>
+                <div class="form-group">
+                    <label>Scheduled Dropoff</label>
+                    <input type="datetime-local" name="scheduled_dropoff" class="input-field">
+                </div>
+            </div>
+            
+            <div id="fare_box" class="fare-estimate" style="display:none; margin-top: 15px;">
+                <div class="fare-row">Distance: <strong id="distance_display">0 km</strong></div>
+                <div class="fare-row">Estimated Fare: <strong id="fare_display" style="font-size:24px;">PKR 0</strong></div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:20px;" id="bookBtn" onclick="return validateMapBooking()" disabled>
+    Confirm Booking
+</button>
+        </form>
+    </div>
+</div>
+
+<script>
+// Initialize map (Islamabad center)
+var map = L.map('map').setView([33.6844, 73.0479], 13);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+var pickupMarker = null, dropoffMarker = null;
+var step = 'pickup';
+var currentDistance = 0;
+
+map.on('click', function(e) {
+    var lat = e.latlng.lat.toFixed(6);
+    var lng = e.latlng.lng.toFixed(6);
+    
+    if (step === 'pickup') {
+        if (pickupMarker) map.removeLayer(pickupMarker);
+        pickupMarker = L.marker([lat, lng], {
+            icon: L.divIcon({className: '', html: '<div style="background:#22c55e;width:14px;height:14px;border-radius:50%;border:2px solid white;"></div>'})
+        }).addTo(map).bindPopup('Pickup');
+        document.getElementById('pickup_lat').value = lat;
+        document.getElementById('pickup_lng').value = lng;
+        document.getElementById('pickup_display').innerHTML = `<strong>Lat: ${lat}, Lng: ${lng}</strong>`;
+        step = 'dropoff';
+        showMessage('✅ Pickup set! Now click for dropoff', 'success');
+    } 
+    else if (step === 'dropoff') {
+        if (dropoffMarker) map.removeLayer(dropoffMarker);
+        dropoffMarker = L.marker([lat, lng], {
+            icon: L.divIcon({className: '', html: '<div style="background:#ef4444;width:14px;height:14px;border-radius:50%;border:2px solid white;"></div>'})
+        }).addTo(map).bindPopup('Dropoff');
+        document.getElementById('dropoff_lat').value = lat;
+        document.getElementById('dropoff_lng').value = lng;
+        document.getElementById('dropoff_display').innerHTML = `<strong>Lat: ${lat}, Lng: ${lng}</strong>`;
+        step = 'done';
+        calculateDistance();
+        showMessage('✅ Dropoff set! Select vehicle to see fare', 'success');
+    }
+});
+
+function calculateDistance() {
+    var lat1 = parseFloat(document.getElementById('pickup_lat').value);
+    var lng1 = parseFloat(document.getElementById('pickup_lng').value);
+    var lat2 = parseFloat(document.getElementById('dropoff_lat').value);
+    var lng2 = parseFloat(document.getElementById('dropoff_lng').value);
+    
+    if (lat1 && lat2) {
+        var R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLon = (lng2 - lng1) * Math.PI / 180;
+        var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+        currentDistance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        document.getElementById('distance_display').innerHTML = currentDistance.toFixed(1) + ' km';
+        calculateFare();
+    }
+}
+
+function calculateFare() {
+    var select = document.getElementById('type_id');
+    var option = select.options[select.selectedIndex];
+    if (option.value && currentDistance > 0) {
+        var baseFare = parseFloat(option.dataset.base);
+        var perKm = parseFloat(option.dataset.perkm);
+        var fare = baseFare + (perKm * currentDistance);
+        document.getElementById('fare_display').innerHTML = 'PKR ' + fare.toFixed(0);
+        document.getElementById('fare_box').style.display = 'block';
+        document.getElementById('bookBtn').disabled = false;
+    }
+}
+
+function resetMap() {
+    if (pickupMarker) map.removeLayer(pickupMarker);
+    if (dropoffMarker) map.removeLayer(dropoffMarker);
+    pickupMarker = null; dropoffMarker = null;
+    step = 'pickup';
+    currentDistance = 0;
+    document.getElementById('pickup_lat').value = '';
+    document.getElementById('pickup_lng').value = '';
+    document.getElementById('dropoff_lat').value = '';
+    document.getElementById('dropoff_lng').value = '';
+    document.getElementById('pickup_display').innerHTML = 'Not selected';
+    document.getElementById('dropoff_display').innerHTML = 'Not selected';
+    document.getElementById('fare_box').style.display = 'none';
+    document.getElementById('bookBtn').disabled = true;
+    map.setView([33.6844, 73.0479], 13);
+}
+
+function showMessage(msg, type) {
+    var div = document.createElement('div');
+    div.className = 'flash flash-' + type;
+    div.innerHTML = msg;
+    div.style.position = 'fixed';
+    div.style.top = '80px';
+    div.style.right = '20px';
+    div.style.zIndex = '9999';
+    document.body.appendChild(div);
+    setTimeout(function() { div.remove(); }, 3000);
+}
+
+// Toggle schedule fields
+document.querySelector('select[name="booking_type"]').addEventListener('change', function() {
+    document.getElementById('schedule_fields').style.display = this.value === 'scheduled' ? 'block' : 'none';
+});
+
+// Form validation before submit
+function validateMapBooking() {
+    var customer = document.querySelector('select[name="customer_id"]').value;
+    var vehicleType = document.getElementById('type_id').value;
+    var pickupLat = document.getElementById('pickup_lat').value;
+    var dropoffLat = document.getElementById('dropoff_lat').value;
+    
+    if (!customer) {
+        showMessage('❌ Please select a customer!', 'danger');
+        return false;
+    }
+    if (!vehicleType) {
+        showMessage('❌ Please select a vehicle type!', 'danger');
+        return false;
+    }
+    if (!pickupLat) {
+        showMessage('❌ Please select pickup location on map!', 'danger');
+        return false;
+    }
+    if (!dropoffLat) {
+        showMessage('❌ Please select dropoff location on map!', 'danger');
+        return false;
+    }
+    
+    showMessage('✅ Booking confirmed! Processing...', 'success');
+    return true;
+}
+
+// Enable/disable book button
+function checkFormComplete() {
+    var customer = document.querySelector('select[name="customer_id"]').value;
+    var vehicleType = document.getElementById('type_id').value;
+    var pickupLat = document.getElementById('pickup_lat').value;
+    var dropoffLat = document.getElementById('dropoff_lat').value;
+    
+    var bookBtn = document.getElementById('bookBtn');
+    if (customer && vehicleType && pickupLat && dropoffLat) {
+        bookBtn.disabled = false;
+        bookBtn.style.opacity = '1';
+        bookBtn.style.cursor = 'pointer';
+    } else {
+        bookBtn.disabled = true;
+        bookBtn.style.opacity = '0.5';
+        bookBtn.style.cursor = 'not-allowed';
+    }
+}
+
+// Add event listeners
+document.querySelector('select[name="customer_id"]').addEventListener('change', checkFormComplete);
+document.getElementById('type_id').addEventListener('change', checkFormComplete);
+</script>
+{% endblock %}

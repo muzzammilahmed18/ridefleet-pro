@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — RideFleet Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+    .auth-box { width:420px; background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .auth-header { padding:36px 36px 24px; border-bottom:1px solid var(--border); text-align:center; }
+    .auth-brand { font-size:28px; font-weight:800; margin-bottom:8px; }
+    .auth-brand em { color:var(--accent); font-style:normal; }
+    .auth-subtitle { color:var(--muted); font-size:14px; }
+    .auth-body { padding:32px 36px; display:flex; flex-direction:column; gap:18px; }
+    .auth-footer { padding:20px 36px; border-top:1px solid var(--border); text-align:center; font-size:13px; color:var(--muted); }
+    .auth-footer a { color:var(--accent); text-decoration:none; font-weight:700; }
+    .role-tabs { display:flex; gap:8px; margin-bottom:4px; }
+    .role-tab { flex:1; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg3); color:var(--muted); font-size:12px; font-weight:700; text-align:center; cursor:pointer; transition:all 0.15s; }
+    .role-tab.active { border-color:var(--accent); color:var(--accent); background:rgba(245,200,66,0.08); }
+    .input-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:6px; display:block; }
+    .btn-full { width:100%; padding:12px; font-size:15px; }
+    .divider { text-align:center; color:var(--muted); font-size:12px; position:relative; }
+    .divider::before, .divider::after { content:''; position:absolute; top:50%; width:42%; height:1px; background:var(--border); }
+    .divider::before { left:0; } .divider::after { right:0; }
+    .register-buttons { display: flex; gap: 12px; justify-content: center; margin-top: 5px; }
+    .register-buttons .btn-sm { padding: 8px 16px; font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="auth-box">
+  <div class="auth-header">
+    <div class="auth-brand">⬡ RideFleet<em>Pro</em></div>
+    <div class="auth-subtitle">Sign in to your account</div>
+  </div>
+
+  <div class="auth-body">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" style="display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <label class="input-label">Email Address</label>
+        <input type="email" name="email" class="input-field" placeholder="you@example.com" required autofocus/>
+      </div>
+      <div>
+        <label class="input-label">Password</label>
+        <input type="password" name="password" class="input-field" placeholder="••••••••" required/>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <div style="text-align:center; font-size:13px; color:var(--muted);">
+      New user? Register as:
+    </div>
+    
+    <div class="register-buttons">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-sm">👤 Customer</a>
+      <a href="{{ url_for('register_driver_request') }}" class="btn btn-sm">🚗 Driver</a>
+    </div>
+  </div>
+
+  <div class="auth-footer">
+    <strong style="color:var(--text);">Default Accounts:</strong><br/>
+    Admin: admin@ridefleet.com / admin123<br/>
+    Driver: shahid.dr@gmail.com / driver123<br/>
+    Customer: ahmed.khan@gmail.com / customer123
+  </div>
+</div>
+</body>
+</html>

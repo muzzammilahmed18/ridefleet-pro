@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Reviews & Ratings{% endblock %}
+{% block page_title %}Reviews & Ratings{% endblock %}
+{% block content %}
+
+<!-- Driver Rating Cards -->
+<div class="kpi-grid">
+  {% for d in driver_ratings[:4] %}
+  <div class="kpi-card {% if loop.index == 1 %}kpi-accent{% endif %}">
+    <div class="kpi-label">{{ d.full_name }}</div>
+    <div class="kpi-value" style="font-size:22px;">
+      {% for i in range(d.current_rating|int) %}⭐{% endfor %}
+      {{ d.current_rating }}
+    </div>
+    <div class="kpi-sub">{{ d.total_reviews }} reviews · {{ d.five_star }}× 5★</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Driver Ratings Table (from VIEW) -->
+<div class="panel">
+  <div class="panel-head">Driver Ratings Summary (VIEW: DriverRatingsView)</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Driver</th><th>Phone</th><th>Avg Rating</th><th>Total Reviews</th><th>5★</th><th>4★</th><th>≤3★</th><th>Current Rating</th></tr>
+    </thead>
+    <tbody>
+      {% for d in driver_ratings %}
+      <tr>
+        <td>{{ d.full_name }}</td>
+        <td class="mono">{{ d.phone }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="star-bar">
+              <div class="star-fill" style="width:{{ (d.avg_rating / 5 * 100)|round }}%"></div>
+            </div>
+            <span class="mono">{{ "%.1f"|format(d.avg_rating) }}</span>
+          </div>
+        </td>
+        <td>{{ d.total_reviews }}</td>
+        <td class="mono" style="color:var(--green);">{{ d.five_star }}</td>
+        <td class="mono" style="color:var(--accent);">{{ d.four_star }}</td>
+        <td class="mono" style="color:var(--red);">{{ d.low_star }}</td>
+        <td>⭐ {{ d.current_rating }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- All Reviews -->
+<div class="panel">
+  <div class="panel-head">All Customer Reviews</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Driver</th><th>Rating</th><th>Comment</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for rv in all_reviews %}
+      <tr>
+        <td class="mono">{{ rv.booking_id }}</td>
+        <td>{{ rv.customer_name }}</td>
+        <td>{{ rv.driver_name }}</td>
+        <td>
+          {% for i in range(rv.rating) %}⭐{% endfor %}
+          <span class="mono">({{ rv.rating }}/5)</span>
+        </td>
+        <td style="max-width:280px;">{{ rv.comment or '—' }}</td>
+        <td class="mono">{{ rv.created_at.strftime('%Y-%m-%d') if rv.created_at else '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty-row">No reviews yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

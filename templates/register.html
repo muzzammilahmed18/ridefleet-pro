@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — RideFleet Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); padding:20px; }
+    .auth-box { width:480px; background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .auth-header { padding:30px 36px 20px; border-bottom:1px solid var(--border); text-align:center; }
+    .auth-brand { font-size:26px; font-weight:800; margin-bottom:6px; }
+    .auth-brand em { color:var(--accent); font-style:normal; }
+    .auth-subtitle { color:var(--muted); font-size:13px; }
+    .auth-body { padding:28px 36px; display:flex; flex-direction:column; gap:14px; }
+    .auth-footer { padding:18px 36px; border-top:1px solid var(--border); text-align:center; font-size:13px; color:var(--muted); }
+    .auth-footer a { color:var(--accent); text-decoration:none; font-weight:700; }
+    .input-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:5px; display:block; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .btn-full { width:100%; padding:12px; font-size:15px; margin-top:4px; }
+  </style>
+</head>
+<body>
+<div class="auth-box">
+  <div class="auth-header">
+    <div class="auth-brand">⬡ RideFleet<em>Pro</em></div>
+    <div class="auth-subtitle">Create your customer account</div>
+  </div>
+
+  <div class="auth-body">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-row">
+        <div>
+          <label class="input-label">Full Name *</label>
+          <input name="full_name" class="input-field" placeholder="Ahmed Khan" required/>
+        </div>
+        <div>
+          <label class="input-label">Phone *</label>
+          <input name="phone" class="input-field" placeholder="0300-1234567" required/>
+        </div>
+      </div>
+      <div>
+        <label class="input-label">Email Address *</label>
+        <input type="email" name="email" class="input-field" placeholder="you@email.com" required/>
+      </div>
+      <div>
+        <label class="input-label">CNIC (optional)</label>
+        <input name="cnic" class="input-field" placeholder="xxxxx-xxxxxxx-x"/>
+      </div>
+      <div>
+        <label class="input-label">Address (optional)</label>
+        <input name="address" class="input-field" placeholder="House #, Street, City"/>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="input-label">Password *</label>
+          <input type="password" name="password" class="input-field" placeholder="Min 6 characters" required/>
+        </div>
+        <div>
+          <label class="input-label">Confirm Password *</label>
+          <input type="password" name="confirm_password" class="input-field" placeholder="Repeat password" required/>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+    </form>
+  </div>
+
+  <div class="auth-footer">
+    Already have an account?
+    <a href="{{ url_for('auth.login') }}">Sign In</a>
+  </div>
+</div>
+</body>
+</html>

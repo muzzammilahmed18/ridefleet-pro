@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Negotiations{% endblock %}
+{% block page_title %}Active Negotiations{% endblock %}
+
+{% block content %}
+
+<div class="panel">
+    <div class="panel-head">
+        <span>💬 Active Negotiations</span>
+        <span class="badge badge-pending">{{ negotiations|length }} Pending</span>
+    </div>
+    
+    {% if negotiations %}
+    <table class="data-table">
+        <thead>
+            <tr><th>Booking #</th><th>Route</th><th>Vehicle</th><th>Original Fare</th><th>Offered Fare</th><th>From</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for n in negotiations %}
+            <tr>
+                <td class="mono">{{ n.booking_id }}</td>
+                <td>{{ n.pickup }} → {{ n.dropoff }}</td>
+                <td>{{ n.type_name }}</td>
+                <td class="mono">PKR {{ "{:,.0f}".format(n.original_fare) }}</td>
+                <td class="mono" style="color: var(--accent); font-weight: bold;">PKR {{ "{:,.0f}".format(n.offered_fare) }}</td>
+                <td>{{ n.offered_by|title }} ({{ n.driver_name if n.offered_by == 'driver' else n.customer_name }})</td>
+                <td><span class="badge badge-pending">{{ n.status }}</span></td>
+                <!-- ✅ ACTION COLUMN WITH RESPOND BUTTON -->
+                <td class="action-cell">
+                    <a href="{{ url_for('negotiate', bid=n.booking_id) }}" class="btn btn-sm btn-primary">Respond</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-row" style="padding: 40px; text-align: center;">
+        No active negotiations.
+        <a href="{{ url_for('new_booking') }}" style="color: var(--accent);">Book a ride</a> to start negotiating.
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

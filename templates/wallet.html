@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}My Wallet{% endblock %}
+{% block page_title %}My Wallet{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card kpi-green" style="grid-column:span 2;">
+    <div class="kpi-label">Current Balance</div>
+    <div class="kpi-value" style="font-size:36px;">PKR {{ "{:,.2f}".format(customer.wallet_balance) }}</div>
+    <div class="kpi-sub">{{ customer.full_name }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Top-ups</div>
+    <div class="kpi-value">{{ transactions | selectattr('type','eq','topup') | list | length }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Deductions</div>
+    <div class="kpi-value">{{ transactions | selectattr('type','eq','deduct') | list | length }}</div>
+  </div>
+</div>
+
+<!-- Top up form -->
+<div class="panel form-panel" style="max-width:480px;">
+  <div class="panel-head">Add Money to Wallet</div>
+  <form method="POST" action="{{ url_for('add_money_to_wallet') }}" class="form-grid" style="grid-template-columns:1fr;">
+    <div class="form-group">
+      <label>Amount (PKR)</label>
+      <input type="number" name="amount" class="input-field" placeholder="500" min="100" max="50000" required/>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      {% for amt in [500, 1000, 2000, 5000] %}
+      <button type="button" class="btn btn-sm" onclick="document.querySelector('[name=amount]').value={{ amt }}">
+        PKR {{ amt }}
+      </button>
+      {% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Add to Wallet</button>
+    </div>
+  </form>
+</div>
+
+<!-- Transaction history -->
+<div class="panel">
+  <div class="panel-head">Transaction History</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>Type</th><th>Amount</th><th>Description</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for t in transactions %}
+      <tr>
+        <td class="mono">{{ t.txn_id }}</td>
+        <td>
+          <span class="badge badge-{% if t.type=='topup' %}completed{% elif t.type=='deduct' %}cancelled{% else %}confirmed{% endif %}">
+            {{ t.type }}
+          </span>
+        </td>
+        <td class="mono" style="color:{% if t.type=='topup' %}var(--green){% else %}var(--red){% endif %};">
+          {% if t.type=='topup' %}+{% else %}-{% endif %}PKR {{ "{:,.2f}".format(t.amount) }}
+        </td>
+        <td>{{ t.description or '--' }}</td>
+        <td class="mono">{{ t.created_at.strftime('%Y-%m-%d %H:%M') if t.created_at else '--' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-row">No transactions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+

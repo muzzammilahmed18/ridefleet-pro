@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Driver Dashboard{% endblock %}
+{% block page_title %}Driver Dashboard{% endblock %}
+{% block content %}
+
+<!-- Stats -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-label">Total Trips</div>
+    <div class="kpi-value">{{ stats.total_trips }}</div>
+    <div class="kpi-sub">{{ stats.scheduled_trips }} scheduled</div>
+  </div>
+  <div class="kpi-card kpi-green">
+    <div class="kpi-label">Total Earned</div>
+    <div class="kpi-value mono">PKR {{ "{:,.0f}".format(stats.total_earned) }}</div>
+    <div class="kpi-sub">Avg PKR {{ "{:,.0f}".format(stats.avg_fare) }}/trip</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rating</div>
+    <div class="kpi-value">⭐ {{ driver.rating }}</div>
+    <div class="kpi-sub">{{ my_reviews|length }} reviews</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Status</div>
+    <div class="kpi-value" style="font-size:16px;">
+      <span class="badge badge-{{ driver.status }}">{{ driver.status }}</span>
+    </div>
+    <div class="kpi-sub">📍 {{ driver.location or 'Unknown' }}</div>
+  </div>
+</div>
+
+<!-- My vehicle -->
+{% if my_vehicle %}
+<div class="panel" style="border-color:var(--accent);">
+  <div class="panel-head">My Vehicle</div>
+  <div style="padding:16px 20px;display:flex;gap:32px;flex-wrap:wrap;">
+    <div><span style="color:var(--muted);font-size:11px;">TYPE</span><br/><strong>{{ my_vehicle.type_name }}</strong></div>
+    <div><span style="color:var(--muted);font-size:11px;">MAKE / MODEL</span><br/><strong>{{ my_vehicle.make }} {{ my_vehicle.model }}</strong></div>
+    <div><span style="color:var(--muted);font-size:11px;">YEAR</span><br/><strong>{{ my_vehicle.year }}</strong></div>
+    <div><span style="color:var(--muted);font-size:11px;">PLATE</span><br/><strong class="mono">{{ my_vehicle.plate_no }}</strong></div>
+    <div><span style="color:var(--muted);font-size:11px;">COLOR</span><br/><strong>{{ my_vehicle.color }}</strong></div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Pending scheduled rides to accept/reject -->
+{% if pending_rides %}
+<div class="panel" style="border-color:var(--orange);">
+  <div class="panel-head" style="color:var(--orange);">
+    📅 Scheduled Rides — Action Required
+    <span class="badge badge-in_progress">{{ pending_rides|length }} Pending</span>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Phone</th><th>Route</th><th>Scheduled Pickup</th><th>Scheduled Dropoff</th><th>Fare</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for r in pending_rides %}
+      <tr>
+        <td class="mono">{{ r.booking_id }}</td>
+        <td>{{ r.customer_name }}</td>
+        <td class="mono">{{ r.customer_phone }}</td>
+        <td>{{ r.pickup }} → {{ r.dropoff }}</td>
+        <td class="mono">{{ r.scheduled_pickup.strftime('%b %d — %H:%M') if r.scheduled_pickup else '—' }}</td>
+        <td class="mono">{{ r.scheduled_dropoff.strftime('%b %d — %H:%M') if r.scheduled_dropoff else '—' }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(r.fare) }}</td>
+        <td class="action-cell">
+  <a href="{{ url_for('negotiate', bid=r.booking_id) }}" class="btn btn-sm btn-warn">💰 Negotiate</a>
+  <form method="POST" action="{{ url_for('respond_to_ride', bid=r.booking_id) }}" style="display:flex;gap:6px; margin-top:5px;">
+    <button name="response" value="accepted" class="btn btn-sm btn-green">✓ Accept</button>
+    <button name="response" value="rejected" class="btn btn-sm btn-danger">✗ Reject</button>
+  </form>
+</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Pending Negotiations Section -->
+<div class="panel">
+  <div class="panel-head" style="border-color: var(--accent2);">
+    <span>💰 Pending Fare Negotiations</span>
+    <span class="badge badge-pending">{{ pending_negotiations|length }} Offers</span>
+  </div>
+  
+  {% if pending_negotiations %}
+  <table class="data-table compact">
+    <thead>
+      <tr><th>Booking #</th><th>Customer</th><th>Route</th><th>Original Fare</th><th>Offered Fare</th><th>Customer Note</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for n in pending_negotiations %}
+      <tr>
+        <td class="mono">{{ n.booking_id }}</td>
+        <td>{{ n.customer_name }}<br/><small class="mono">{{ n.customer_phone }}</small></td>
+        <td>{{ n.pickup }} → {{ n.dropoff }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(n.original_fare) }}</td>
+        <td class="mono" style="color: var(--accent2); font-weight: bold;">PKR {{ "{:,.0f}".format(n.offered_fare) }}</td>
+        <td>{{ n.note or '—' }}</td>
+        <td class="action-cell">
+          <a href="{{ url_for('negotiate', bid=n.booking_id) }}" class="btn btn-sm btn-primary">Respond to Offer</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-row" style="padding: 20px; text-align: center;">
+    No pending negotiations.
+  </div>
+  {% endif %}
+</div>
+
+<!-- My trips -->
+<div class="panel">
+  <div class="panel-head">My Trip History</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Route</th><th>Type</th><th>Fare</th><th>Kind</th><th>Rating</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for t in my_trips %}
+      <tr>
+        <td class="mono">{{ t.booking_id }}</td>
+        <td>{{ t.customer_name }}<br/><small class="mono">{{ t.customer_phone }}</small></td>
+        <td>{{ t.pickup }} → {{ t.dropoff }}</td>
+        <td>{{ t.type_name }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(t.fare) }}</td>
+        <td><span class="badge badge-{% if t.booking_type=='scheduled' %}confirmed{% else %}pending{% endif %}">{{ t.booking_type }}</span></td>
+        <td>
+          {% if t.customer_rating %}
+            {% for i in range(t.customer_rating) %}⭐{% endfor %}
+            <br/><small style="color:var(--muted);">{{ t.customer_comment or '' }}</small>
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="badge badge-{{ t.status }}">{{ t.status.replace('_',' ') }}</span></td>
+        
+        <!-- START RIDE BUTTON -->
+        <td class="action-cell">
+          {% if t.status == 'confirmed' %}
+          <a href="{{ url_for('start_ride', bid=t.booking_id) }}" class="btn btn-sm btn-warn">🚗 Start Ride</a>
+          {% endif %}
+        </td>
+      </td>
+      {% else %}
+      <tr><td colspan="9" class="empty-row">No trips yet.ERC20</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Driver Location Tracking -->
+<script>
+// Request location permission and send to server
+function shareDriverLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                var lat = position.coords.latitude;
+                var lng = position.coords.longitude;
+                
+                fetch('/api/driver/location', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        lat: lat,
+                        lng: lng
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Location updated:', lat, lng);
+                    document.getElementById('locationStatus').innerHTML = '📍 Live location active';
+                    document.getElementById('locationStatus').style.color = 'var(--green)';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+            },
+            function(error) {
+                console.error('Geolocation error:', error);
+                document.getElementById('locationStatus').innerHTML = '❌ Location permission denied';
+                document.getElementById('locationStatus').style.color = 'var(--red)';
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    } else {
+        document.getElementById('locationStatus').innerHTML = '❌ Geolocation not supported';
+    }
+}
+
+// Share location immediately when page loads
+shareDriverLocation();
+
+// Share location every 30 seconds
+setInterval(shareDriverLocation, 30000);
+</script>
+
+<!-- Location status display -->
+<div class="panel" style="margin-top: 20px;">
+    <div class="panel-head">📍 Live Tracking Status</div>
+    <div style="padding: 16px; text-align: center;">
+        <div id="locationStatus" style="font-size: 14px; color: var(--orange);">
+            ⏳ Starting location tracking...
+        </div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 8px;">
+            Your location is shared every 30 seconds for customer tracking
+        </div>
+    </div>
+</div>
+{% endblock %}

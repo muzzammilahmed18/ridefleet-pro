@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Customer — RideFleet Pro{% endblock %}
+{% block page_title %}{{ action }} Customer{% endblock %}
+{% block content %}
+<div class="panel form-panel">
+  <div class="panel-head">Customer Details</div>
+  <form method="POST" class="form-grid">
+    <div class="form-group">
+      <label>Full Name</label>
+      <input name="full_name" class="input-field" value="{{ customer.full_name if customer else '' }}" required/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input name="email" type="email" class="input-field" value="{{ customer.email if customer else '' }}" required/>
+    </div>
+    <div class="form-group">
+      <label>Phone</label>
+      <input name="phone" class="input-field" value="{{ customer.phone if customer else '' }}" required/>
+    </div>
+    <div class="form-group">
+      <label>CNIC</label>
+      <input name="cnic" class="input-field" value="{{ customer.cnic if customer else '' }}" placeholder="xxxxx-xxxxxxx-x"/>
+    </div>
+    <div class="form-group full-width">
+      <label>Address</label>
+      <textarea name="address" class="input-field" rows="3">{{ customer.address if customer else '' }}</textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ action }} Customer</button>
+      <a href="{{ url_for('customers') }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+<!-- ══════════════ customers.html ══════════════ -->
+{% extends "base.html" %}
+{% block title %}Customers — RideFleet Pro{% endblock %}
+{% block page_title %}Customers{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_customer') }}" class="btn btn-primary">+ Add Customer</a>
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">
+    All Customers
+    <form class="search-form" method="GET">
+      <input name="search" value="{{ search }}" placeholder="Search name / phone / email…" class="input-field"/>
+      <button class="btn btn-sm">Search</button>
+    </form>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Rides</th><th>Rating</th><th>Wallet</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for c in customers %}
+      <tr>
+        <td class="mono">{{ c.customer_id }}</td>
+        <td>{{ c.full_name }}</td>
+        <td class="mono">{{ c.phone }}</td>
+        <td>{{ c.email }}</td>
+        <td>{{ c.total_rides }}</td>
+        <td>⭐ {{ c.rating }}</td>
+        <td class="mono">{{ "{:,.0f}".format(c.wallet_balance) }}</td>
+        <td><span class="badge {% if c.is_active %}badge-completed{% else %}badge-cancelled{% endif %}">{{ 'Active' if c.is_active else 'Inactive' }}</span></td>
+        <td class="action-cell">
+          <a href="{{ url_for('edit_customer', cid=c.customer_id) }}" class="btn btn-sm">Edit</a>
+          <a href="{{ url_for('delete_customer', cid=c.customer_id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Deactivate?')">Del</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty-row">No customers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

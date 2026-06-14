@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Find a Vehicle{% endblock %}
+{% block page_title %}Find Available Vehicles{% endblock %}
+{% block content %}
+
+<!-- Search Filter Panel -->
+<div class="panel form-panel">
+  <div class="panel-head">Search Filters</div>
+  <form method="POST" class="form-grid">
+    <div class="form-group">
+      <label>Vehicle Type</label>
+      <select name="type_id" class="input-field">
+        <option value="">— All Types —</option>
+        {% for t in vehicle_types %}
+        <option value="{{ t.type_id }}" {% if filters.get('type_id')==t.type_id|string %}selected{% endif %}>
+          {{ t.type_name }} — PKR {{ t.base_fare }} base
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Location / Area</label>
+      <select name="location_id" class="input-field">
+        <option value="">— Any Location —</option>
+        {% for l in locations %}
+        <option value="{{ l.location_id }}" {% if filters.get('location_id')==l.location_id|string %}selected{% endif %}>
+          {{ l.area }}, {{ l.city }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">🔍 Search Vehicles</button>
+      <a href="{{ url_for('search_vehicles') }}" class="btn">Clear</a>
+    </div>
+  </form>
+</div>
+
+<!-- Results -->
+{% if searched %}
+<div class="panel">
+  <div class="panel-head">
+    Search Results
+    <span class="badge badge-{% if results %}completed{% else %}cancelled{% endif %}">
+      {{ results|length }} Found
+    </span>
+  </div>
+
+  {% if results %}
+  <div class="vehicle-cards">
+    {% for v in results %}
+    <div class="vehicle-card">
+      <div class="vc-header">
+        <div class="vc-type">{{ v.type_name }}</div>
+        <div class="vc-rating">⭐ {{ v.driver_rating }}</div>
+      </div>
+      <div class="vc-vehicle">{{ v.make }} {{ v.model }} {{ v.year }}</div>
+      <div class="vc-plate mono">{{ v.plate_no }}</div>
+      <div class="vc-color" style="color:var(--muted);font-size:12px;">{{ v.color }}</div>
+      <div class="vc-divider"></div>
+      <div class="vc-driver">
+        <div class="vc-dname">{{ v.driver_name }}</div>
+        <div class="vc-dphone mono">{{ v.driver_phone }}</div>
+        <div class="vc-dloc" style="color:var(--muted);font-size:12px;">📍 {{ v.driver_location }}, {{ v.driver_city }}</div>
+      </div>
+      <div class="vc-divider"></div>
+      <div class="vc-fare">
+        <span>Base Fare:</span><strong class="mono">PKR {{ v.base_fare }}</strong>
+      </div>
+      <div class="vc-fare">
+        <span>Per KM:</span><strong class="mono">PKR {{ v.per_km_rate }}</strong>
+      </div>
+      <div class="vc-fare">
+        <span>Capacity:</span><strong class="mono">{{ v.capacity }} seat(s)</strong>
+      </div>
+      <a href="{{ url_for('new_booking') }}" class="btn btn-primary" style="width:100%;text-align:center;margin-top:12px;">Book This</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="padding:48px;text-align:center;color:var(--muted);">
+    <div style="font-size:40px;margin-bottom:12px;">🚗</div>
+    <div style="font-size:16px;font-weight:700;">No vehicles found</div>
+    <div style="font-size:13px;margin-top:6px;">Try different filters or check back later</div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if not searched %}
+<div style="text-align:center;padding:48px;color:var(--muted);">
+  <div style="font-size:48px;margin-bottom:16px;">🔍</div>
+  <div style="font-size:16px;font-weight:700;color:var(--text);">Search for available vehicles</div>
+  <div style="font-size:13px;margin-top:6px;">Filter by vehicle type and location above</div>
+</div>
+{% endif %}
+{% endblock %}

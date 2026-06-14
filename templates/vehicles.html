@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Vehicles{% endblock %}
+{% block page_title %}Vehicles{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_vehicle') }}" class="btn btn-primary">+ Register Vehicle</a>
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">Fleet Vehicles</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>Driver</th><th>Type</th><th>Make/Model</th><th>Year</th><th>Plate</th><th>Color</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for v in vehicles %}
+      <tr>
+        <td class="mono">{{ v.vehicle_id }}</td>
+        <td>{{ v.driver_name }}</td>
+        <td>{{ v.type_name }}</td>
+        <td>{{ v.make }} {{ v.model }}</td>
+        <td>{{ v.year }}</td>
+        <td class="mono">{{ v.plate_no }}</td>
+        <td>{{ v.color }}</td>
+        <td><span class="badge badge-{{ v.status }}">{{ v.status }}</span></td>
+        <td class="action-cell">
+          {% if v.status == 'active' %}
+            <a href="{{ url_for('update_vehicle_status', vid=v.vehicle_id, status='maintenance') }}" class="btn btn-sm btn-warn">Maint.</a>
+          {% elif v.status == 'maintenance' %}
+            <a href="{{ url_for('update_vehicle_status', vid=v.vehicle_id, status='active') }}" class="btn btn-sm">Restore</a>
+          {% endif %}
+          <a href="{{ url_for('update_vehicle_status', vid=v.vehicle_id, status='retired') }}" class="btn btn-sm btn-danger" onclick="return confirm('Retire vehicle?')">Retire</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty-row">No vehicles found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

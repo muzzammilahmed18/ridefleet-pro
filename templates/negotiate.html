@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Fare Negotiation - Booking #{{ booking.booking_id }}{% endblock %}
+{% block page_title %}💰 Fare Negotiation{% endblock %}
+
+{% block content %}
+
+<!-- Booking Info -->
+<div class="panel" style="border-color: var(--accent);">
+    <div class="panel-head">
+        <span>🚗 Ride Details</span>
+        <span class="badge badge-{{ booking.status }}">{{ booking.status }}</span>
+    </div>
+    <div style="padding: 20px; display: flex; gap: 30px; flex-wrap: wrap;">
+        <div>
+            <div style="color: var(--muted); font-size: 11px;">PICKUP</div>
+            <strong>{{ booking.pickup }}</strong>
+        </div>
+        <div>
+            <div style="color: var(--muted); font-size: 11px;">DROPOFF</div>
+            <strong>{{ booking.dropoff }}</strong>
+        </div>
+        <div>
+            <div style="color: var(--muted); font-size: 11px;">VEHICLE TYPE</div>
+            <strong>{{ booking.type_name }}</strong>
+        </div>
+        <div>
+            <div style="color: var(--muted); font-size: 11px;">ORIGINAL FARE</div>
+            <strong class="mono" style="color: var(--accent); font-size: 18px;">PKR {{ "{:,.0f}".format(booking.fare) }}</strong>
+        </div>
+    </div>
+</div>
+
+<!-- Negotiation History -->
+<div class="panel">
+    <div class="panel-head">
+        <span>💬 Negotiation History</span>
+    </div>
+    
+    {% if negotiations %}
+    <div style="padding: 20px; display: flex; flex-direction: column; gap: 15px;">
+        {% for n in negotiations %}
+        <div class="negotiation-item" style="background: var(--bg3); border-radius: 8px; padding: 15px; border-left: 4px solid 
+            {% if n.status == 'accepted' %}var(--green){% elif n.status == 'rejected' %}var(--red){% elif n.status == 'countered' %}var(--accent2){% else %}var(--accent){% endif %};">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <span class="badge badge-{% if n.offered_by == 'customer' %}pending{% else %}confirmed{% endif %}">
+                        {{ n.offered_by|upper }}
+                    </span>
+                    <span style="margin-left: 10px; font-weight: 700; font-size: 20px; font-family: monospace;">
+                        PKR {{ "{:,.0f}".format(n.offered_fare) }}
+                    </span>
+                </div>
+                <div>
+                    <span class="badge badge-{% if n.status == 'accepted' %}completed{% elif n.status == 'rejected' %}cancelled{% elif n.status == 'countered' %}confirmed{% else %}pending{% endif %}">
+                        {{ n.status|upper }}
+                    </span>
+                </div>
+            </div>
+            {% if n.note %}
+            <div style="margin-top: 10px; color: var(--muted); font-size: 13px;">
+                📝 "{{ n.note }}"
+            </div>
+            {% endif %}
+            <div style="margin-top: 8px; font-size: 11px; color: var(--muted);">
+                {{ n.created_at.strftime('%Y-%m-%d %H:%M:%S') if n.created_at else '' }}
+            </div>
+            
+            <!-- Action buttons for pending offers - ONLY show to the OTHER party -->
+            {% if n.status == 'pending' %}
+                {% if (role == 'customer' and n.offered_by == 'driver') or (role == 'driver' and n.offered_by == 'customer') %}
+                <div style="margin-top: 12px; display: flex; gap: 10px;">
+                    <form method="POST" style="display: inline;">
+                        <input type="hidden" name="negotiation_id" value="{{ n.negotiation_id }}">
+                        <input type="hidden" name="offered_fare" value="{{ n.offered_fare }}">
+                        <button name="action" value="accept_offer" class="btn btn-sm btn-green">✅ Accept Offer</button>
+                    </form>
+                    <form method="POST" style="display: inline;">
+                        <input type="hidden" name="negotiation_id" value="{{ n.negotiation_id }}">
+                        <button name="action" value="reject_offer" class="btn btn-sm btn-danger">❌ Reject Offer</button>
+                    </form>
+                    <button onclick="showCounterForm('{{ n.negotiation_id }}', '{{ n.offered_fare }}')" class="btn btn-sm btn-warn">🔄 Counter Offer</button>
+                </div>
+                {% elif (role == 'customer' and n.offered_by == 'customer') or (role == 'driver' and n.offered_by == 'driver') %}
+                <div style="margin-top: 12px;">
+                    <span style="color: var(--muted); font-size: 12px;">⏳ Waiting for {{ 'driver' if n.offered_by == 'customer' else 'customer' }} to respond...</span>
+                </div>
+                {% endif %}
+            {% endif %}
+            
+            <!-- Counter offer form (hidden) -->
+            <div id="counter-form-{{ n.negotiation_id }}" style="display: none; margin-top: 15px;">
+                <form method="POST" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <input type="hidden" name="negotiation_id" value="{{ n.negotiation_id }}">
+                    <input type="hidden" name="action" value="counter_offer">
+                    <input type="number" name="offered_fare" class="input-field" placeholder="Your offer (PKR)" style="width: 150px;" required>
+                    <input type="text" name="note" class="input-field" placeholder="Optional note" style="width: 200px;">
+                    <button type="submit" class="btn btn-sm btn-primary">Send Counter</button>
+                    <button type="button" onclick="hideCounterForm('{{ n.negotiation_id }}')" class="btn btn-sm">Cancel</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-row" style="padding: 40px; text-align: center;">
+        No negotiations yet. Make the first offer below.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Make an Offer -->
+<div class="panel form-panel">
+    <div class="panel-head">Make an Offer</div>
+    <form method="POST" class="form-grid" style="grid-template-columns: 1fr; padding: 20px;">
+        
+        {% if role == 'customer' and not booking.driver_id %}
+        <div class="form-group">
+            <label>Select Driver to Negotiate With</label>
+            <select name="driver_id" class="input-field" required>
+                <option value="">-- Select Driver --</option>
+                {% for d in available_drivers %}
+                <option value="{{ d.driver_id }}">
+                    {{ d.full_name }} (⭐ {{ d.rating }} - {{ d.type_name }})
+                </option>
+                {% endfor %}
+            </select>
+            <small style="color: var(--muted);">Drivers available with matching vehicle type</small>
+        </div>
+        {% endif %}
+        
+        <div class="form-group">
+            <label>Your Offered Fare (PKR)</label>
+            <input type="number" name="offered_fare" class="input-field" 
+                   placeholder="{{ booking.fare }}" min="50" step="10" required>
+            <small style="color: var(--muted);">Original fare: PKR {{ "{:,.0f}".format(booking.fare) }}</small>
+        </div>
+        
+        <div class="form-group">
+            <label>Note (Optional)</label>
+            <input type="text" name="note" class="input-field" placeholder="Add a message...">
+        </div>
+        
+        <div class="form-actions">
+            {% if role == 'customer' %}
+            <button name="action" value="customer_offer" class="btn btn-primary">💰 Send Offer to Driver</button>
+            {% elif role == 'driver' %}
+            <button name="action" value="driver_offer" class="btn btn-primary">💰 Send Offer to Customer</button>
+            {% endif %}
+            <a href="{% if role == 'customer' %}{{ url_for('auth.customer_portal') }}{% else %}{{ url_for('auth.driver_portal') }}{% endif %}" class="btn">Back</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function showCounterForm(negotiationId, currentOffer) {
+    document.getElementById('counter-form-' + negotiationId).style.display = 'block';
+    const input = document.querySelector('#counter-form-' + negotiationId + ' input[name="offered_fare"]');
+    if (input && !input.value) {
+        input.value = Math.round(parseFloat(currentOffer) * 0.9);
+    }
+}
+
+function hideCounterForm(negotiationId) {
+    document.getElementById('counter-form-' + negotiationId).style.display = 'none';
+}
+</script>
+
+<style>
+.negotiation-item {
+    transition: all 0.2s;
+}
+.negotiation-item:hover {
+    transform: translateX(5px);
+}
+</style>
+
+{% endblock %}

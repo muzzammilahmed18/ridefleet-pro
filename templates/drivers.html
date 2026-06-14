@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Drivers — RideFleet Pro{% endblock %}
+{% block page_title %}Drivers{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_driver') }}" class="btn btn-primary">+ Add Driver</a>
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">
+    Fleet Drivers
+    <form class="search-form" method="GET">
+      <input name="search" value="{{ search }}" placeholder="Search name / phone…" class="input-field"/>
+      <button class="btn btn-sm">Search</button>
+    </form>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Phone</th><th>License</th><th>Location</th><th>Trips</th><th>Earnings</th><th>Rating</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for d in drivers %}
+      <tr>
+        <td class="mono">{{ d.driver_id }}</td>
+        <td>{{ d.full_name }}</td>
+        <td class="mono">{{ d.phone }}</td>
+        <td class="mono">{{ d.license_no }}</td>
+        <td>{{ d.location or '—' }}</td>
+        <td>{{ d.total_trips }}</td>
+        <td class="mono">{{ "{:,.0f}".format(d.total_earnings) }}</td>
+        <td>⭐ {{ d.rating }}</td>
+        <td><span class="badge badge-{{ d.status }}">{{ d.status }}</span></td>
+        <td class="action-cell">
+          <a href="{{ url_for('edit_driver', did=d.driver_id) }}" class="btn btn-sm">Edit</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="empty-row">No drivers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

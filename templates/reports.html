@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block content %}
+
+<!-- Scheduled stats row -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Scheduled</div>
+    <div class="kpi-value">{{ scheduled_stats.total_scheduled }}</div>
+    <div class="kpi-sub">All time</div>
+  </div>
+  <div class="kpi-card kpi-green">
+    <div class="kpi-label">Accepted</div>
+    <div class="kpi-value">{{ scheduled_stats.accepted }}</div>
+    <div class="kpi-sub">By drivers</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rejected</div>
+    <div class="kpi-value">{{ scheduled_stats.rejected }}</div>
+    <div class="kpi-sub">By drivers</div>
+  </div>
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-label">Still Pending</div>
+    <div class="kpi-value">{{ scheduled_stats.pending }}</div>
+    <div class="kpi-sub">Awaiting response</div>
+  </div>
+</div>
+
+<!-- Active Bookings View -->
+<div class="panel">
+  <div class="panel-head">Live Active Bookings (VIEW: ActiveBookingsView)</div>
+  <table class="data-table compact">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Driver</th><th>Type</th><th>Pickup</th><th>Dropoff</th><th>Fare</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for b in active_bookings %}
+      <tr>
+        <td class="mono">{{ b.booking_id }}</td>
+        <td>{{ b.customer_name }}</td>
+        <td>{{ b.driver_name or '—' }}</td>
+        <td>{{ b.type_name }}</td>
+        <td>{{ b.pickup_location }}</td>
+        <td>{{ b.dropoff_location }}</td>
+        <td class="mono">{{ "{:,.0f}".format(b.fare) }}</td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="empty-row">No active bookings.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Driver Ratings View -->
+<div class="panel">
+  <div class="panel-head">Driver Ratings (VIEW: DriverRatingsView)</div>
+  <table class="data-table compact">
+    <thead>
+      <tr><th>Driver</th><th>Avg Rating</th><th>Reviews</th><th>5★</th><th>4★</th><th>≤3★</th></tr>
+    </thead>
+    <tbody>
+      {% for d in driver_ratings %}
+      <tr>
+        <td>{{ d.full_name }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="star-bar"><div class="star-fill" style="width: {{ (d.avg_rating /5)*100 |round }}%"></div></div>
+            <span class="mono">{{ "%.1f"|format(d.avg_rating) }}</span>
+          </div>
+        </td>
+        <td>{{ d.total_reviews }}</td>
+        <td style="color:var(--green);">{{ d.five_star }}</td>
+        <td style="color:var(--accent);">{{ d.four_star }}</td>
+        <td style="color:var(--red);">{{ d.low_star }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<!-- Driver Earnings + Revenue side by side -->
+<div class="section-row">
+  <div class="panel panel-half">
+    <div class="panel-head">Driver Earnings (VIEW: DriverEarningsView)</div>
+    <table class="data-table compact">
+      <thead>
+        <tr><th>Driver</th><th>Trips</th><th>Earned</th><th>Avg/Trip</th></tr>
+      </thead>
+      <tbody>
+        {% for d in driver_earnings %}
+        <tr>
+          <td>{{ d.full_name }}</td>
+          <td>{{ d.completed_trips }}</td>
+          <td class="mono">PKR {{ "{:,.0f}".format(d.total_earnings) }}</td>
+          <td class="mono">PKR {{ "{:,.0f}".format(d.avg_fare_per_trip) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel panel-half">
+    <div class="panel-head">Revenue by Type (VIEW: RevenueByTypeView)</div>
+    <table class="data-table compact">
+      <thead>
+        <tr><th>Type</th><th>Bookings</th><th>Revenue</th><th>Avg</th></tr>
+      </thead>
+      <tbody>
+        {% for r in revenue_by_type %}
+        <tr>
+          <td>{{ r.type_name }}</td>
+          <td>{{ r.total_bookings }}</td>
+          <td class="mono">PKR {{ "{:,.0f}".format(r.total_revenue) }}</td>
+          <td class="mono">PKR {{ "{:,.0f}".format(r.avg_fare) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- System Logs -->
+<div class="panel">
+  <div class="panel-head">System Logs (Last 30)</div>
+  <table class="data-table compact">
+    <thead>
+      <tr><th>Entity</th><th>ID</th><th>Action</th><th>Description</th><th>Time</th></tr>
+    </thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td>{{ l.entity_type }}</td>
+        <td class="mono">{{ l.entity_id }}</td>
+        <td><span class="badge badge-pending">{{ l.action }}</span></td>
+        <td style="max-width:200px;font-size:12px;">{{ l.description or '—' }}</td>
+        <td class="mono">{{ l.logged_at.strftime('%m-%d %H:%M') if l.logged_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

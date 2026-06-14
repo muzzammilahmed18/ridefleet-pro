@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Book a Ride{% endblock %}
+{% block page_title %}Book a Ride{% endblock %}
+{% block content %}
+<div class="panel form-panel">
+  <div class="panel-head">Ride Details</div>
+  <form method="POST" class="form-grid" id="bookingForm">
+
+    <!-- Booking Type Toggle -->
+    <div class="form-group full-width">
+      <label>Booking Type</label>
+      <div class="type-toggle">
+        <label class="toggle-opt">
+          <input type="radio" name="booking_type" value="instant" checked onchange="toggleScheduled(this)"/>
+          <span>⚡ Instant Ride</span>
+        </label>
+        <label class="toggle-opt">
+          <input type="radio" name="booking_type" value="scheduled" onchange="toggleScheduled(this)"/>
+          <span>📅 Schedule for Later</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Scheduled time fields (hidden by default) -->
+    <div class="form-group" id="schedPickupBox" style="display:none">
+      <label>Pickup Date & Time</label>
+      <input type="datetime-local" name="scheduled_pickup" id="scheduled_pickup" class="input-field"/>
+    </div>
+    <div class="form-group" id="schedDropoffBox" style="display:none">
+      <label>Expected Dropoff Time</label>
+      <input type="datetime-local" name="scheduled_dropoff" id="scheduled_dropoff" class="input-field"/>
+    </div>
+
+    {% if session.get('role') == 'admin' %}
+    <div class="form-group full-width">
+      <label>Customer</label>
+      <select name="customer_id" class="input-field" required>
+        <option value="">— Select Customer —</option>
+        {% for c in customers %}
+        <option value="{{ c.customer_id }}" {% if preselect_customer == c.customer_id %}selected{% endif %}>
+          {{ c.full_name }} ({{ c.phone }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% else %}
+    <input type="hidden" name="customer_id" value="{{ preselect_customer }}"/>
+    {% endif %}
+
+    <div class="form-group">
+      <label>Vehicle Type</label>
+      <select name="type_id" id="type_id" class="input-field" required onchange="estimateFare()">
+        <option value="">— Select Type —</option>
+        {% for t in types %}
+        <option value="{{ t.type_id }}">{{ t.type_name }} — PKR {{ t.base_fare }} base + {{ t.per_km_rate }}/km</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Route</label>
+      <select name="route_id" id="route_id" class="input-field" required onchange="estimateFare()">
+        <option value="">— Select Route —</option>
+        {% for r in routes %}
+        <option value="{{ r.route_id }}">{{ r.pickup }} → {{ r.dropoff }} ({{ r.distance_km }} km, ~{{ r.estimated_time }} min)</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Fare estimate box -->
+    <div class="form-group full-width">
+      <div class="fare-estimate" id="fareBox" style="display:none">
+        <div class="fare-row"><span>Estimated Fare:</span><strong id="fareAmt" class="mono">—</strong></div>
+        <div class="fare-row"><span>Distance:</span><span id="fareDist" class="mono">—</span></div>
+        <div class="fare-row"><span>ETA:</span><span id="fareETA" class="mono">—</span></div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Confirm Booking</button>
+      <a href="{{ url_for('auth.customer_portal') if session.get('role')=='customer' else url_for('bookings') }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function toggleScheduled(radio) {
+  const isScheduled = radio.value === 'scheduled';
+  document.getElementById('schedPickupBox').style.display  = isScheduled ? 'block' : 'none';
+  document.getElementById('schedDropoffBox').style.display = isScheduled ? 'block' : 'none';
+  if (isScheduled) {
+    document.getElementById('scheduled_pickup').required  = true;
+    document.getElementById('scheduled_dropoff').required = true;
+    // Set min to now
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('scheduled_pickup').min = now.toISOString().slice(0,16);
+  } else {
+    document.getElementById('scheduled_pickup').required  = false;
+    document.getElementById('scheduled_dropoff').required = false;
+  }
+}
+async function estimateFare() {
+  const routeId = document.getElementById('route_id').value;
+  const typeId  = document.getElementById('type_id').value;
+  if (!routeId || !typeId) return;
+  const res  = await fetch(`/api/estimate_fare?route_id=${routeId}&type_id=${typeId}`);
+  const data = await res.json();
+  if (data.fare) {
+    document.getElementById('fareBox').style.display = 'block';
+    document.getElementById('fareAmt').textContent  = `PKR ${data.fare.toFixed(2)}`;
+    document.getElementById('fareDist').textContent = `${data.distance} km`;
+    document.getElementById('fareETA').textContent  = `${data.eta} min`;
+  }
+}
+</script>
+{% endblock %}

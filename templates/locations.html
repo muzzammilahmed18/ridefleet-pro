@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Locations{% endblock %}
+{% block page_title %}Locations{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_location') }}" class="btn btn-primary">+ Add Location</a>
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">All Locations</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>City</th><th>Area</th><th>Latitude</th><th>Longitude</th></tr>
+    </thead>
+    <tbody>
+      {% for l in locations %}
+      <tr>
+        <td class="mono">{{ l.location_id }}</td>
+        <td>{{ l.city }}</td>
+        <td>{{ l.area }}</td>
+        <td class="mono">{{ l.latitude or '—' }}</td>
+        <td class="mono">{{ l.longitude or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

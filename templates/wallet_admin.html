@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Wallet Overview{% endblock %}
+{% block page_title %}Wallet Management{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-head">All Customer Wallets</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Customer</th><th>Phone</th><th>Balance</th><th>Transactions</th><th>Total Topup</th><th>Total Spent</th></tr>
+    </thead>
+    <tbody>
+      {% for w in wallets %}
+      <tr>
+        <td>{{ w.full_name }}</td>
+        <td class="mono">{{ w.phone }}</td>
+        <td class="mono" style="color:var(--green);">
+          PKR {% if w.wallet_balance %}{{ "{:,.2f}".format(w.wallet_balance) }}{% else %}0.00{% endif %}
+        </td>
+        <td>{{ w.total_transactions or 0 }}</td>
+        <td class="mono">PKR {% if w.total_topup %}{{ "{:,.2f}".format(w.total_topup) }}{% else %}0.00{% endif %}</td>
+        <td class="mono">PKR {% if w.total_spent %}{{ "{:,.2f}".format(w.total_spent) }}{% else %}0.00{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty-row">No wallet data found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

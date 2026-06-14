@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block page_title %}Bookings{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('new_booking') }}" class="btn btn-primary">+ New Booking</a>
+{% endblock %}
+{% block content %}
+<!-- Filter tabs -->
+<div class="filter-tabs">
+  {% for s in ['', 'pending', 'confirmed', 'in_progress', 'completed', 'cancelled'] %}
+  <a href="{{ url_for('bookings', status=s) }}"
+     class="filter-tab {% if status_filter == s %}active{% endif %}">
+    {{ s.replace('_',' ').title() if s else 'All' }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Driver</th><th>Type</th><th>Pickup</th><th>Dropoff</th><th>Fare</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td class="mono">{{ b.booking_id }}</td>
+        <td>{{ b.customer_name }}</td>
+        <td>{{ b.driver_name or '—' }}</td>
+        <td>{{ b.type_name }}</td>
+        <td>{{ b.pickup }}</td>
+        <td>{{ b.dropoff }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(b.fare) }}</td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status.replace('_',' ') }}</span></td>
+        <td class="action-cell">
+          {% if b.status == 'pending' %}
+            <a href="{{ url_for('assign_driver', bid=b.booking_id) }}" class="btn btn-sm btn-primary">Assign</a>
+            <form method="POST" action="{{ url_for('cancel_booking', bid=b.booking_id) }}" style="display:inline">
+              <input type="hidden" name="reason" value="Admin cancelled"/>
+              <button class="btn btn-sm btn-danger">Cancel</button>
+            </form>
+          {% elif b.status == 'confirmed' %}
+            <a href="{{ url_for('start_ride', bid=b.booking_id) }}" class="btn btn-sm btn-warn">Start</a>
+          {% elif b.status == 'in_progress' %}
+            <form method="POST" action="{{ url_for('complete_booking', bid=b.booking_id) }}" style="display:inline">
+              <select name="method" class="input-field input-inline">
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="wallet">Wallet</option>
+                <option value="jazzcash">JazzCash</option>
+                <option value="easypaisa">Easypaisa</option>
+              </select>
+              <select name="method" class="input-field input-inline">
+    <option value="cash">Cash</option>
+    <option value="card">Card</option>
+    <option value="wallet">💰 Wallet</option>
+</select>
+              <button class="btn btn-sm btn-green">Complete</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty-row">No bookings found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

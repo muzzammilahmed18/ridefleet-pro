@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Register Driver{% endblock %}
+{% block page_title %}Register New Driver{% endblock %}
+{% block content %}
+<div class="panel form-panel">
+  <div class="panel-head">Driver Account Details</div>
+  <form method="POST" class="form-grid">
+    <div class="form-group">
+      <label>Full Name</label>
+      <input name="full_name" class="input-field" required/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" name="email" class="input-field" required/>
+    </div>
+    <div class="form-group">
+      <label>Phone</label>
+      <input name="phone" class="input-field" required/>
+    </div>
+    <div class="form-group">
+      <label>CNIC</label>
+      <input name="cnic" class="input-field" placeholder="xxxxx-xxxxxxx-x" required/>
+    </div>
+    <div class="form-group">
+      <label>License No.</label>
+      <input name="license_no" class="input-field" required/>
+    </div>
+    <div class="form-group">
+      <label>Current Location</label>
+      <select name="location_id" class="input-field" required>
+        {% for loc in locations %}
+        <option value="{{ loc.location_id }}">{{ loc.area }}, {{ loc.city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Login Password</label>
+      <input type="password" name="password" class="input-field" placeholder="Min 6 characters" required/>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Register Driver</button>
+      <a href="{{ url_for('drivers') }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

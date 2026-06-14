@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Pay for Ride{% endblock %}
+{% block page_title %}Complete Payment{% endblock %}
+
+{% block content %}
+<div class="panel form-panel" style="max-width: 550px; margin: 0 auto;">
+    <div class="panel-head">
+        <span>💳 Payment for Booking #{{ booking.booking_id }}</span>
+    </div>
+
+    <div style="padding: 20px; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="color: var(--muted);">Route:</span>
+            <strong>{{ booking.pickup }} → {{ booking.dropoff }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="color: var(--muted);">Driver:</span>
+            <strong>{{ booking.driver_name or 'N/A' }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="color: var(--muted);">Vehicle:</span>
+            <strong>{{ booking.type_name }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-top: 15px; margin-top: 10px; border-top: 1px solid var(--border);">
+            <span style="font-size: 18px; font-weight: 700;">Total Amount:</span>
+            <strong style="font-size: 28px; color: var(--accent);">PKR {{ "{:,.0f}".format(booking.fare) }}</strong>
+        </div>
+    </div>
+
+    <form method="POST" style="padding: 20px;">
+        <div class="form-group">
+            <label>Select Payment Method</label>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                
+                <label style="display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--bg3); border-radius: 8px; cursor: pointer;">
+                    <input type="radio" name="method" value="cash" checked style="width: 18px; height: 18px;">
+                    <span style="font-weight: 700;">💵 Cash</span>
+                    <span style="color: var(--muted);">Pay cash directly to driver</span>
+                </label>
+                
+                <label style="display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--bg3); border-radius: 8px; cursor: pointer;">
+                    <input type="radio" name="method" value="card" style="width: 18px; height: 18px;">
+                    <span style="font-weight: 700;">💳 Credit/Debit Card</span>
+                    <span style="color: var(--muted);">Pay online with card</span>
+                </label>
+                
+                <label style="display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--bg3); border-radius: 8px; cursor: pointer;">
+                    <input type="radio" name="method" value="wallet" style="width: 18px; height: 18px;">
+                    <span style="font-weight: 700;">💰 Wallet</span>
+                    <span style="color: {% if wallet_balance >= booking.fare %}var(--green){% else %}var(--red){% endif %};">
+                        Balance: PKR {{ "{:,.0f}".format(wallet_balance) }}
+                        {% if wallet_balance < booking.fare %} (Insufficient){% endif %}
+                    </span>
+                </label>
+                
+                <label style="display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--bg3); border-radius: 8px; cursor: pointer;">
+                    <input type="radio" name="method" value="jazzcash" style="width: 18px; height: 18px;">
+                    <span style="font-weight: 700;">📱 JazzCash</span>
+                    <span style="color: var(--muted);">Pay via JazzCash mobile account</span>
+                </label>
+                
+                <label style="display: flex; align-items: center; gap: 15px; padding: 12px; background: var(--bg3); border-radius: 8px; cursor: pointer;">
+                    <input type="radio" name="method" value="easypaisa" style="width: 18px; height: 18px;">
+                    <span style="font-weight: 700;">📱 Easypaisa</span>
+                    <span style="color: var(--muted);">Pay via Easypaisa mobile account</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-actions" style="margin-top: 25px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">
+                ✅ Confirm Payment
+            </button>
+            <a href="{{ url_for('auth.customer_portal') }}" class="btn" style="width: 100%; margin-top: 10px; text-align: center;">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+    label:hover {
+        border-color: var(--accent);
+        background: rgba(245, 200, 66, 0.05);
+    }
+</style>
+{% endblock %}

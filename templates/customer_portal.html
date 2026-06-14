@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('new_booking') }}"    class="btn btn-primary">+ Book Ride</a>
+  <a href="{{ url_for('search_vehicles') }}" class="btn">🔍 Find Vehicle</a>
+{% endblock %}
+{% block content %}
+
+<!-- Stats -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-label">Total Rides</div>
+    <div class="kpi-value">{{ stats.total_rides }}</div>
+    <div class="kpi-sub">{{ stats.completed }} completed · {{ stats.cancelled }} cancelled</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Scheduled Rides</div>
+    <div class="kpi-value">{{ stats.scheduled }}</div>
+    <div class="kpi-sub">Booked in advance</div>
+  </div>
+  <div class="kpi-card kpi-green">
+    <div class="kpi-label">Total Spent</div>
+    <div class="kpi-value mono">PKR {{ "{:,.0f}".format(stats.total_spent) }}</div>
+    <div class="kpi-sub">Completed payments</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Wallet Balance</div>
+    <div class="kpi-value mono">PKR {{ "{:,.0f}".format(customer.wallet_balance) }}</div>
+    <div class="kpi-sub">{{ customer.email }}</div>
+  </div>
+</div>
+
+<!-- Pending scheduled rides -->
+{% if pending_scheduled %}
+<div class="panel">
+  <div class="panel-head" style="color:var(--accent);">⏳ Your Scheduled Rides — Awaiting Driver</div>
+  <table class="data-table compact">
+    <thead>
+      <tr><th>#</th><th>Type</th><th>Pickup</th><th>Dropoff</th><th>Scheduled Pickup</th><th>Fare</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for b in pending_scheduled %}
+      <tr>
+        <td class="mono">{{ b.booking_id }}</td>
+        <td>{{ b.type_name }}</td>
+        <td>{{ b.pickup }}</td>
+        <td>{{ b.dropoff }}</td>
+        <td class="mono">{{ b.scheduled_pickup.strftime('%b %d, %Y — %H:%M') if b.scheduled_pickup else '—' }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(b.fare) }}</td>
+        <td><span class="badge badge-pending">Awaiting Driver</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Wallet Section -->
+<div class="panel">
+    <div class="panel-head">
+        <span>💰 My Wallet</span>
+        <button onclick="refreshBalance()" class="btn btn-sm">🔄 Refresh</button>
+    </div>
+    <div style="padding: 20px; text-align: center;">
+        <div style="font-size: 48px; font-weight: 800; color: var(--accent);" id="wallet_balance">
+            PKR 0
+        </div>
+        <div style="color: var(--muted); margin-bottom: 20px;">Current Balance</div>
+        
+        <form method="POST" action="{{ url_for('add_money_to_wallet') }}" style="display: flex; gap: 10px; max-width: 300px; margin: 0 auto;">
+            <input type="number" name="amount" class="input-field" placeholder="Amount (PKR)" required min="100" step="100">
+            <button type="submit" class="btn btn-primary">➕ Add Money</button>
+        </form>
+        
+        <div style="margin-top: 20px;">
+            <small class="mono" style="color: var(--muted);">Minimum add: PKR 100</small>
+        </div>
+    </div>
+</div>
+
+<script>
+function refreshBalance() {
+    fetch('/api/wallet/balance')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('wallet_balance').innerHTML = `PKR ${data.balance.toLocaleString()}`;
+        });
+}
+// Refresh every 30 seconds
+setInterval(refreshBalance, 30000);
+refreshBalance();
+</script>
+
+<!-- All Bookings -->
+<div class="panel">
+  <div class="panel-head">My Ride History</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Type</th><th>Pickup</th><th>Dropoff</th><th>Driver</th><th>Fare</th><th>Kind</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for b in my_bookings %}
+      <tr>
+        <td class="mono">{{ b.booking_id }}</td>
+        <td>{{ b.type_name }}</td>
+        <td>{{ b.pickup }}</td>
+        <td>{{ b.dropoff }}</td>
+        <td>
+          {{ b.driver_name or '—' }}
+          {% if b.driver_rating %}<br/><small>⭐ {{ b.driver_rating }}</small>{% endif %}
+        </td>
+        <td class="mono">PKR {{ "{:,.0f}".format(b.fare) }}</td>
+        <td>
+          <span class="badge badge-{% if b.booking_type=='scheduled' %}confirmed{% else %}pending{% endif %}">
+            {{ b.booking_type }}
+          </span>
+        </td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status.replace('_',' ') }}</span></td>
+        <td class="action-cell">
+    <!-- Pay Now Button -->
+    {% if b.status == 'in_progress' %}
+        <a href="{{ url_for('customer_pay', bid=b.booking_id) }}" class="btn btn-sm btn-green">💳 Pay Now</a>
+    {% endif %}
+    
+    <!-- Rating buttons -->
+    {% if b.status == 'completed' and not b.already_reviewed %}
+        <a href="{{ url_for('submit_review', bid=b.booking_id) }}" class="btn btn-sm btn-primary">⭐ Rate</a>
+    {% elif b.already_reviewed %}
+        <span style="font-size:12px;color:var(--green);">⭐ {{ b.my_rating }}/5 Rated</span>
+    {% endif %}
+    
+    <!-- Negotiate button -->
+    {% if b.status == 'pending' %}
+        <a href="{{ url_for('negotiate', bid=b.booking_id) }}" class="btn btn-sm btn-warn">💰 Negotiate Fare</a>
+    {% endif %}
+    
+    <!-- Cancel button -->
+    {% if b.status in ['pending','confirmed'] %}
+    <form method="POST" action="{{ url_for('cancel_booking', bid=b.booking_id) }}" style="display:inline">
+        <input type="hidden" name="reason" value="Cancelled by customer"/>
+        <button class="btn btn-sm btn-danger">Cancel</button>
+    </form>
+    {% endif %}
+</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="9" class="empty-row">
+          No bookings yet.
+          <a href="{{ url_for('new_booking') }}" style="color:var(--accent);">Book your first ride!</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

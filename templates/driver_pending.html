@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Account Pending Approval{% endblock %}
+{% block page_title %}Account Under Review{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 500px; margin: 0 auto; text-align: center;">
+  <div class="panel-head" style="justify-content: center;">
+    <span>⏳ Account Verification</span>
+  </div>
+  
+  <div style="padding: 40px;">
+    <div style="font-size: 64px; margin-bottom: 20px;">⏳</div>
+    
+    <h3 style="margin-bottom: 15px;">Your application is pending review</h3>
+    
+    <p style="color: var(--muted); margin-bottom: 20px;">
+      Thank you for registering as a driver. Our admin team will review your application and verify your account.
+    </p>
+    
+    <div style="background: var(--bg3); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+      <small style="color: var(--accent2);">
+        📧 You will receive an email notification once your account is approved.
+      </small>
+    </div>
+    
+    {% if driver.rejection_note %}
+    <div style="background: rgba(255,79,79,0.1); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+      <small style="color: var(--red);">
+        Rejection reason: {{ driver.rejection_note }}
+      </small>
+    </div>
+    {% endif %}
+    
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-primary">Logout</a>
+  </div>
+</div>
+{% endblock %}

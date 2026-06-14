@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}RideFleet Pro{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <!-- Leaflet Map CSS and JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <span class="brand-icon">⬡</span>
+    <span class="brand-name">RideFleet<em>Pro</em></span>
+  </div>
+
+ <nav class="sidebar-nav">
+    {% if session.get('role') == 'admin' %}
+  <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+    <span class="nav-icon">◈</span> Dashboard
+  </a>
+  <a href="{{ url_for('bookings') }}" class="nav-item {% if request.endpoint in ['bookings','assign_driver'] %}active{% endif %}">
+    <span class="nav-icon">◉</span> Bookings
+  </a>
+  <a href="{{ url_for('map_booking') }}" class="nav-item {% if request.endpoint=='map_booking' %}active{% endif %}">
+    <span class="nav-icon">🗺️</span> Map Booking
+  </a>
+  <a href="{{ url_for('scheduled_rides') }}" class="nav-item {% if request.endpoint=='scheduled_rides' %}active{% endif %}">
+    <span class="nav-icon">📅</span> Scheduled
+  </a>
+  <a href="{{ url_for('customers') }}" class="nav-item {% if 'customer' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">◎</span> Customers
+  </a>
+  <a href="{{ url_for('drivers') }}" class="nav-item {% if request.endpoint in ['drivers','add_driver','edit_driver'] %}active{% endif %}">
+    <span class="nav-icon">◐</span> Drivers
+  </a>
+  <a href="{{ url_for('vehicles') }}" class="nav-item {% if 'vehicle' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">▣</span> Vehicles
+  </a>
+  <a href="{{ url_for('reviews') }}" class="nav-item {% if 'review' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">⭐</span> Reviews
+  </a>
+  <a href="{{ url_for('payments') }}" class="nav-item {% if 'payment' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">◆</span> Payments
+  </a>
+  <a href="{{ url_for('locations') }}" class="nav-item {% if 'location' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">◌</span> Locations
+  </a>
+  <a href="{{ url_for('reports') }}" class="nav-item {% if 'report' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">◧</span> Reports
+  </a>
+  <a href="{{ url_for('manage_users') }}" class="nav-item {% if 'user' in request.endpoint %}active{% endif %}">
+    <span class="nav-icon">◑</span> Users
+  </a>
+  <a href="{{ url_for('wallet') }}" class="nav-item {% if request.endpoint=='wallet' %}active{% endif %}">
+    <span class="nav-icon">💰</span> Wallet
+  </a>
+  <a href="{{ url_for('pending_drivers') }}" class="nav-item {% if request.endpoint=='pending_drivers' %}active{% endif %}">
+    <span class="nav-icon">⏳</span> Verify Drivers
+  </a>
+  <a href="{{ url_for('auth.register_driver') }}" class="nav-item">
+    <span class="nav-icon">+</span> Add Driver
+  </a>
+
+    {% elif session.get('role') == 'customer' %}
+  <a href="{{ url_for('auth.customer_portal') }}" class="nav-item {% if request.endpoint=='auth.customer_portal' %}active{% endif %}">
+    <span class="nav-icon">◈</span> My Dashboard
+  </a>
+  <a href="{{ url_for('new_booking') }}" class="nav-item {% if request.endpoint=='new_booking' %}active{% endif %}">
+    <span class="nav-icon">◉</span> Book a Ride
+  </a>
+  <a href="{{ url_for('map_booking') }}" class="nav-item {% if request.endpoint=='map_booking' %}active{% endif %}">
+    <span class="nav-icon">🗺️</span> Map Booking
+  </a>
+  <a href="{{ url_for('search_vehicles') }}" class="nav-item {% if request.endpoint=='search_vehicles' %}active{% endif %}">
+    <span class="nav-icon">🔍</span> Find Vehicle
+  </a>
+  <a href="{{ url_for('wallet') }}" class="nav-item {% if request.endpoint=='wallet' %}active{% endif %}">
+    <span class="nav-icon">💰</span> My Wallet
+  </a>
+  <a href="{{ url_for('my_negotiations') }}" class="nav-item {% if request.endpoint=='my_negotiations' %}active{% endif %}">
+    <span class="nav-icon">💬</span> Negotiations
+  </a>
+  <a href="{{ url_for('auth.change_password') }}" class="nav-item">
+    <span class="nav-icon">◆</span> Change Password
+  </a>
+
+    {% elif session.get('role') == 'driver' %}
+      <a href="{{ url_for('auth.driver_portal') }}" class="nav-item {% if request.endpoint=='auth.driver_portal' %}active{% endif %}">
+        <span class="nav-icon">◈</span> My Dashboard
+      </a>
+      <a href="{{ url_for('my_negotiations') }}" class="nav-item {% if request.endpoint=='my_negotiations' %}active{% endif %}">
+        <span class="nav-icon">💬</span> Negotiations
+      </a>
+      <a href="{{ url_for('auth.change_password') }}" class="nav-item">
+        <span class="nav-icon">◆</span> Change Password
+      </a>
+
+    {% endif %}
+</nav>
+
+  <div class="sidebar-user">
+    <div class="user-info">
+      <div class="user-name">{{ session.get('full_name','User') }}</div>
+      <div class="user-role">{{ session.get('role','').title() }}</div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="logout-btn" title="Logout">⏻</a>
+  </div>
+</aside>  <!-- This closing tag was missing! -->
+
+<main class="main-content"> 
+  <header class="topbar">
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-zone">
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="page-body">{% block content %}{% endblock %}</div>
+</main>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

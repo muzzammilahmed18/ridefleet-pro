@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Scheduled Rides{% endblock %}
+{% block page_title %}Scheduled Rides{% endblock %}
+{% block content %}
+
+<!-- Pending rides awaiting driver -->
+<div class="panel">
+  <div class="panel-head">
+    ⏳ Awaiting Driver Response
+    <span class="badge badge-pending">{{ pending_rides|length }} Pending</span>
+  </div>
+  {% if pending_rides %}
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Phone</th><th>Type</th><th>Pickup Area</th><th>Dropoff Area</th><th>Scheduled Pickup</th><th>Scheduled Dropoff</th><th>Fare</th><th>Assign Driver</th></tr>
+    </thead>
+    <tbody>
+      {% for r in pending_rides %}
+      <tr>
+        <td class="mono">{{ r.booking_id }}</td>
+        <td>{{ r.customer_name }}</td>
+        <td class="mono">{{ r.customer_phone }}</td>
+        <td>{{ r.type_name }}</td>
+        <td>{{ r.pickup_area }}</td>
+        <td>{{ r.dropoff_area }}</td>
+        <td class="mono">{{ r.scheduled_pickup.strftime('%Y-%m-%d %H:%M') if r.scheduled_pickup else '—' }}</td>
+        <td class="mono">{{ r.scheduled_dropoff.strftime('%Y-%m-%d %H:%M') if r.scheduled_dropoff else '—' }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(r.fare) }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('respond_to_ride', bid=r.booking_id) }}" style="display:flex;gap:6px;align-items:center;">
+            <select name="driver_id" class="input-field input-inline" required>
+              <option value="">Driver</option>
+              {% for d in drivers %}
+              <option value="{{ d.driver_id }}" data-vehicle="{{ d.vehicle_id }}">{{ d.full_name }}</option>
+              {% endfor %}
+            </select>
+            <input type="hidden" name="vehicle_id" class="veh-input"/>
+            <button name="response" value="accepted" class="btn btn-sm btn-green" onclick="setVehicle(this)">Accept</button>
+            <button name="response" value="rejected" class="btn btn-sm btn-danger">Reject</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-row" style="padding:28px;text-align:center;color:var(--muted);">No pending scheduled rides.</div>
+  {% endif %}
+</div>
+
+<!-- All scheduled rides history -->
+<div class="panel">
+  <div class="panel-head">All Scheduled Rides</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Driver</th><th>Type</th><th>Pickup</th><th>Dropoff</th><th>Scheduled At</th><th>Fare</th><th>Driver Response</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for b in all_scheduled %}
+      <tr>
+        <td class="mono">{{ b.booking_id }}</td>
+        <td>{{ b.customer_name }}</td>
+        <td>{{ b.driver_name or '—' }}</td>
+        <td>{{ b.type_name }}</td>
+        <td>{{ b.pickup }}</td>
+        <td>{{ b.dropoff }}</td>
+        <td class="mono">{{ b.scheduled_pickup.strftime('%Y-%m-%d %H:%M') if b.scheduled_pickup else '—' }}</td>
+        <td class="mono">PKR {{ "{:,.0f}".format(b.fare) }}</td>
+        <td><span class="badge badge-{{ b.driver_response }}">{{ b.driver_response }}</span></td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="empty-row">No scheduled rides yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+document.querySelectorAll('select[name="driver_id"]').forEach(sel => {
+  sel.addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    this.closest('form').querySelector('.veh-input').value = opt.dataset.vehicle || '';
+  });
+});
+</script>
+{% endblock %}

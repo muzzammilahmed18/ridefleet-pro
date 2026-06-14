@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RideFleet Pro{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('new_booking') }}"     class="btn btn-primary">+ New Booking</a>
+  <a href="{{ url_for('scheduled_rides') }}" class="btn">📅 Scheduled</a>
+{% endblock %}
+{% block content %}
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Customers</div>
+    <div class="kpi-value">{{ stats.total_customers }}</div>
+    <div class="kpi-sub">Registered users</div>
+  </div>
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-label">Active Bookings</div>
+    <div class="kpi-value">{{ stats.active_bookings }}</div>
+    <div class="kpi-sub">Pending / In Progress</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Available Drivers</div>
+    <div class="kpi-value">{{ stats.available_drivers }}</div>
+    <div class="kpi-sub">Ready for trips</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Vehicles</div>
+    <div class="kpi-value">{{ stats.total_vehicles }}</div>
+    <div class="kpi-sub">Fleet size</div>
+  </div>
+  <div class="kpi-card kpi-green">
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value">PKR {{ "{:,.0f}".format(stats.total_revenue) }}</div>
+    <div class="kpi-sub">Completed payments</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Scheduled Pending</div>
+    <div class="kpi-value" style="color:var(--orange);">{{ stats.scheduled_pending }}</div>
+    <div class="kpi-sub">Awaiting driver</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Reviews</div>
+    <div class="kpi-value">{{ stats.total_reviews }}</div>
+    <div class="kpi-sub">Customer ratings</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Bookings</div>
+    <div class="kpi-value">{{ stats.total_bookings }}</div>
+    <div class="kpi-sub">All time</div>
+  </div>
+</div>
+
+<div class="section-row">
+  <!-- Revenue bar chart -->
+  <div class="panel panel-half">
+    <div class="panel-head">Revenue by Vehicle Type</div>
+    <div class="bar-chart">
+      {% set max_rev = revenue_by_type | map(attribute='revenue') | max | default(1) %}
+      {% for row in revenue_by_type %}
+      <div class="bar-row">
+        <span class="bar-label">{{ row.type_name }}</span>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:{{ (row.revenue / max_rev * 100)|round }}%"></div>
+        </div>
+        <span class="bar-val mono">{{ "{:,.0f}".format(row.revenue) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Top drivers -->
+  <div class="panel panel-half">
+    <div class="panel-head">Top Drivers by Earnings</div>
+    <table class="data-table compact">
+      <thead>
+        <tr><th>Driver</th><th>Trips</th><th>Earned</th><th>Rating</th></tr>
+      </thead>
+      <tbody>
+        {% for d in top_drivers %}
+        <tr>
+          <td>{{ d.full_name }}</td>
+          <td>{{ d.trips }}</td>
+          <td class="mono">PKR {{ "{:,.0f}".format(d.earned) }}</td>
+          <td>⭐ {{ d.rating }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent bookings -->
+<div class="panel">
+  <div class="panel-head">Recent Bookings</div>
+  <table class="data-table compact">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Type</th><th>Kind</th><th>Fare</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for b in recent_bookings %}
+      <tr>
+        <td class="mono">{{ b.booking_id }}</td>
+        <td>{{ b.customer }}</td>
+        <td>{{ b.type_name }}</td>
+        <td><span class="badge badge-{{ b.booking_type }}">{{ b.booking_type }}</span></td>
+        <td class="mono">{{ "{:,.0f}".format(b.fare) }}</td>
+        <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

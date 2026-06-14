@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Rate Your Ride{% endblock %}
+{% block page_title %}Rate Your Ride{% endblock %}
+{% block content %}
+<div class="panel form-panel" style="max-width:540px;">
+  <div class="panel-head">Leave a Review — Booking #{{ booking.booking_id }}</div>
+
+  <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+    <div style="font-size:13px;color:var(--muted);">Route</div>
+    <div style="font-weight:700;">{{ booking.pickup }} → {{ booking.dropoff }}</div>
+    <div style="font-size:13px;color:var(--muted);">Driver: <strong style="color:var(--text);">{{ booking.driver_name or 'Unknown' }}</strong></div>
+  </div>
+
+  <form method="POST" class="form-grid" style="grid-template-columns:1fr;">
+    <div class="form-group">
+      <label>Your Rating</label>
+      <div class="star-input" id="starInput">
+        {% for i in range(1,6) %}
+        <label class="star-label" data-val="{{ i }}">
+          <input type="radio" name="rating" value="{{ i }}" {% if i==5 %}checked{% endif %} style="display:none"/>
+          <span class="star-icon">★</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div id="ratingText" style="font-size:12px;color:var(--accent);margin-top:4px;">Excellent (5/5)</div>
+    </div>
+
+    <div class="form-group">
+      <label>Comment (optional)</label>
+      <textarea name="comment" class="input-field" rows="4" placeholder="Share your experience with this driver..."></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Submit Review</button>
+      <a href="{{ url_for('auth.customer_portal') }}" class="btn">Skip</a>
+    </div>
+  </form>
+</div>
+
+<script>
+const labels = ['','Poor','Fair','Good','Very Good','Excellent'];
+document.querySelectorAll('.star-label').forEach(lbl => {
+  lbl.addEventListener('click', function() {
+    const val = parseInt(this.dataset.val);
+    document.querySelectorAll('.star-label').forEach((l,i) => {
+      l.querySelector('.star-icon').style.color = i < val ? 'var(--accent)' : 'var(--border)';
+    });
+    document.getElementById('ratingText').textContent = labels[val] + ' (' + val + '/5)';
+  });
+});
+// Highlight default (5 stars)
+document.querySelectorAll('.star-label').forEach(l => {
+  l.querySelector('.star-icon').style.color = 'var(--accent)';
+  l.querySelector('.star-icon').style.fontSize = '28px';
+  l.querySelector('.star-icon').style.cursor = 'pointer';
+});
+</script>
+{% endblock %}

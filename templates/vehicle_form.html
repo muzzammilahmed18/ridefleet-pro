@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Vehicle{% endblock %}
+{% block page_title %}{{ action }} Vehicle{% endblock %}
+{% block content %}
+<div class="panel form-panel">
+  <div class="panel-head">Vehicle Details</div>
+  <form method="POST" class="form-grid">
+    <div class="form-group">
+      <label>Driver</label>
+      <select name="driver_id" class="input-field" required>
+        {% for d in drivers %}
+        <option value="{{ d.driver_id }}">{{ d.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Vehicle Type</label>
+      <select name="type_id" class="input-field" required>
+        {% for t in types %}
+        <option value="{{ t.type_id }}">{{ t.type_name }} (Base: {{ t.base_fare }}, /km: {{ t.per_km_rate }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Make (Brand)</label>
+      <input name="make" class="input-field" placeholder="e.g. Toyota" required/>
+    </div>
+    <div class="form-group">
+      <label>Model</label>
+      <input name="model" class="input-field" placeholder="e.g. Corolla" required/>
+    </div>
+    <div class="form-group">
+      <label>Year</label>
+      <input name="year" type="number" class="input-field" min="2000" max="2026" required/>
+    </div>
+    <div class="form-group">
+      <label>Plate No.</label>
+      <input name="plate_no" class="input-field" placeholder="e.g. ISB-2022-AA-1234" required/>
+    </div>
+    <div class="form-group">
+      <label>Color</label>
+      <input name="color" class="input-field" placeholder="e.g. White"/>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Register Vehicle</button>
+      <a href="{{ url_for('vehicles') }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
